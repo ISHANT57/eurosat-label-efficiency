@@ -120,7 +120,7 @@ To reproduce the exact local environment, use `uv pip install -r requirements-lo
 Keep the preinstalled CUDA build of `torch`/`torchvision` and install only the rest:
 
 ```bash
-!git clone https://github.com/ISHANT57/p21.git p21 && cd p21
+!git clone https://github.com/ISHANT57/eurosat-label-efficiency.git p21 && cd p21
 !pip install -q -r requirements.txt -e .
 !python scripts/download_data.py --which all --delete-zip
 !python scripts/make_splits.py --check
