@@ -1,6 +1,6 @@
 # Land-Use Classification from Satellite Imagery with Limited Labels (P21)
 
-This project classifies Sentinel-2 image patches from **EuroSAT** into 10 land-use classes when only a few labelled examples are available. It asks two questions:
+This project classifies Sentinel-2 image patches from **EuroSAT** into 10 land-use classes when only a few labelled examples are available. It is a team course project (see [Team](#team)). It asks two questions:
 
 1. How does accuracy change as labels become scarce (1%, 10%, 100% of training labels) for a CNN trained from scratch, an ImageNet-pretrained CNN, and a pretrained ViT?
 2. Do the 10 non-RGB Sentinel-2 bands help, compared with RGB-only input?
@@ -24,8 +24,10 @@ Training is finished: 52 runs (42 supervised, 10 pseudo-label students). Test ma
 | ViT-Small, RGB | 90.7 ± 1.0 | 97.4 ± 0.2 | 98.8 (n=1) |
 | ViT-Small, 13 bands | 91.2 ± 1.3 | 97.6 ± 0.2 | 98.9 (n=1) |
 
-- **Fewer labels:** the pretrained models lose 8 to 10 points from 100% to 1% of the labels, the scratch CNN 21 to 23.
-- **Extra bands:** +3.5 to +4.2 points for the scratch CNN, about +0.9 for ResNet-50, 0.5 or less for ViT-Small (at 1% within the spread between seeds).
+![Test macro-F1 against the share of labelled training images, RGB and 13 bands](results/figures/label_efficiency_f1.png)
+
+- **Fewer labels:** the pretrained models lose about 8 to 10 points from 100% to 1% of the labels, the scratch CNN 21 to 23.
+- **Extra bands:** at 1% and 10% labels, +3.5 to +4.2 points for the scratch CNN and about +0.9 for ResNet-50; at 100% the gain shrinks to +1.2 and +0.4 (one seed). ViT-Small gains 0.5 or less at every label fraction (at 1% within the spread between seeds).
 - **Pseudo-labelling (ResNet-50):** +2.3 to +2.4 points at 1% labels, +0.2 at 10% (two seeds). It is not done for ViT-Small; two scratch CNN students finished (+1.8 at 1%, -0.5 at 10%, one seed each).
 - **Limits:** the 100% cells have one seed and most students have one or two seeds. Every run saved its predictions, so all scores, bootstrap intervals, calibration (ECE) and per-class results are computed from them by `scripts/evaluate.py` (see [docs/EVALUATION.md](docs/EVALUATION.md)). Figures: `results/figures/`, tables: `results/tables/`, the notebook evidence lines: `results/logs/`. The report is in `report/`.
 
@@ -48,6 +50,7 @@ The split is fixed: 70/15/15, stratified, seed 42. Validation and test are the s
 │   ├── constants.py         # classes, bands, seeds, download mirrors + hashes
 │   ├── utils.py             # seeding helpers
 │   ├── viz.py               # shared figure style / colours
+│   ├── figures.py, tables.py  # report figure and table builders
 │   ├── models/              # scratch CNN, ResNet-50, ViT-Small, 13-band input adaptation
 │   ├── train/               # TrainConfig + training engine
 │   ├── eval/                # metrics, ECE, paired bootstrap, confusion matrices
@@ -71,15 +74,24 @@ The split is fixed: 70/15/15, stratified, seed 42. Validation and test are the s
 │   ├── pseudo_label.py      # one pseudo-label student from a teacher run
 │   ├── collect_results.py   # runs -> quick summary tables
 │   ├── evaluate.py          # full evaluation from saved predictions
-│   └── make_figures.py      # report figures and tables from the evaluation tables
+│   ├── make_figures.py      # report figures and tables from the evaluation tables
+│   ├── make_report_tables.py  # extra report tables (all runs, pseudo-label details, cost, LR sweep)
+│   ├── parse_colab_logs.py  # notebook result lines -> results/logs/runs_from_logs.csv
+│   └── crosscheck_pipelines.py  # compare against ayush_pipeline/
 ├── configs/                 # one YAML per model
-├── notebooks/colab_setup.ipynb  # Colab/Kaggle: clone, install, data, checks
+├── notebooks/
+│   ├── colab_setup.ipynb    # Colab/Kaggle: clone, install, data, checks
+│   └── lane_*.ipynb         # the training lanes (A: ResNet-50, B: ViT-Small, C: scratch CNN + ViT 100%)
 ├── splits/                  # COMMITTED split files: split.csv, subsets/, manifest.json, norm_stats.json
 ├── results/
 │   ├── dataset_inspection/  # committed dataset figures + summary
 │   ├── figures/, tables/    # report figures and tables (make_figures.py)
+│   ├── summary/eval/        # evaluation tables computed from the saved predictions
+│   ├── logs/                # result lines printed by the notebooks
+│   ├── crosscheck/          # summaries of the ayush_pipeline/ results
 │   └── runs/                # per-run outputs (git-ignored)
-├── report/                  # IEEE LaTeX report skeleton
+├── report/                  # LaTeX report (ELCVIA template, stand-alone and IEEE versions; see report/README.md)
+├── ayush_pipeline/          # independent second pipeline by Ayush Kumar, used as a cross-check
 ├── tests/                   # pytest unit tests (no dataset needed)
 ├── docs/                    # DATA.md (data + splits), MODELS.md (models + training), SSL.md (pseudo-labelling), EVALUATION.md, FIGURES.md (every report figure and table: source CSV, columns, colour rules)
 ├── phases.md                # phase plan + task checklists
@@ -108,7 +120,7 @@ To reproduce the exact local environment, use `uv pip install -r requirements-lo
 Keep the preinstalled CUDA build of `torch`/`torchvision` and install only the rest:
 
 ```bash
-!git clone <repo-url> p21 && cd p21
+!git clone https://github.com/ISHANT57/p21.git p21 && cd p21
 !pip install -q -r requirements.txt -e .
 !python scripts/download_data.py --which all --delete-zip
 !python scripts/make_splits.py --check
